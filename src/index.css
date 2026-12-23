@@ -1,0 +1,169 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-display: 'Cinzel', 'Playfair Display', 'Noto Sans Devanagari', serif;
+    --font-ui: 'Poppins', 'Noto Sans Devanagari', sans-serif;
+    --font-num: 'Montserrat', 'Poppins', sans-serif;
+
+    /* Default: Royal Gold (Dark Navy & Royal Purple + Metallic Gold) */
+    --bg-canvas: linear-gradient(155deg, #070b1a 0%, #161036 48%, #0b1229 100%);
+    --bg-surface: rgba(18, 16, 42, 0.78);
+    --bg-surface-solid: #13112d;
+    --bg-elevated: rgba(30, 24, 62, 0.85);
+    --border-accent: rgba(245, 196, 81, 0.32);
+    --border-subtle: rgba(245, 196, 81, 0.16);
+    --text-primary: #f8f5ec;
+    --text-secondary: #c9c2df;
+    --text-muted: #9890b5;
+    --accent-gold: #f5c451;
+    --accent-gold-dark: #c58b1f;
+  }
+
+  html[data-appearance="dark"] {
+    --bg-canvas: linear-gradient(160deg, #090c12 0%, #111827 55%, #0a0e16 100%);
+    --bg-surface: rgba(17, 24, 39, 0.85);
+    --bg-surface-solid: #111827;
+    --bg-elevated: rgba(31, 41, 55, 0.9);
+    --border-accent: rgba(148, 163, 184, 0.32);
+    --border-subtle: rgba(148, 163, 184, 0.16);
+    --text-primary: #f8fafc;
+    --text-secondary: #cbd5e1;
+    --text-muted: #94a3b8;
+    --accent-gold: #fbbf24;
+    --accent-gold-dark: #d97706;
+  }
+
+  html[data-appearance="light"] {
+    --bg-canvas: linear-gradient(160deg, #f7f3ea 0%, #ece4d3 55%, #f4eee2 100%);
+    --bg-surface: rgba(255, 252, 245, 0.9);
+    --bg-surface-solid: #fffcf5;
+    --bg-elevated: rgba(246, 239, 224, 0.95);
+    --border-accent: rgba(180, 122, 24, 0.4);
+    --border-subtle: rgba(100, 82, 52, 0.2);
+    --text-primary: #1f1a14;
+    --text-secondary: #4a3f30;
+    --text-muted: #70604a;
+    --accent-gold: #b87c14;
+    --accent-gold-dark: #8a5b0c;
+  }
+
+  html[data-appearance="classic"] {
+    --bg-canvas: linear-gradient(160deg, #0d2b1e 0%, #113a29 50%, #092117 100%);
+    --bg-surface: rgba(14, 48, 34, 0.86);
+    --bg-surface-solid: #0f3324;
+    --bg-elevated: rgba(22, 66, 47, 0.9);
+    --border-accent: rgba(234, 179, 8, 0.38);
+    --border-subtle: rgba(234, 179, 8, 0.2);
+    --text-primary: #fefce8;
+    --text-secondary: #d1fae5;
+    --text-muted: #86b89e;
+    --accent-gold: #facc15;
+    --accent-gold-dark: #ca8a04;
+  }
+
+  body {
+    font-family: var(--font-ui);
+    background: var(--bg-canvas);
+    color: var(--text-primary);
+    min-height: 100vh;
+  }
+}
+
+.font-royal {
+  font-family: var(--font-display);
+}
+
+.font-num {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+}
+
+.royal-canvas {
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+}
+
+.royal-glass {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-accent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.royal-card {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+}
+
+.royal-gold-btn {
+  background: linear-gradient(135deg, #fde68a 0%, #f5c451 45%, #d9971e 100%);
+  color: #1c1204;
+  border: 1px solid rgba(254, 243, 199, 0.85);
+  box-shadow: 0 8px 24px rgba(245, 196, 81, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+}
+
+.royal-gold-btn:hover {
+  filter: brightness(1.06);
+}
+
+.royal-gold-text {
+  background: linear-gradient(135deg, #fef3c7 0%, #f5c451 50%, #d9971e 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+html[data-appearance="light"] .royal-gold-text {
+  background: linear-gradient(135deg, #92400e 0%, #b45309 50%, #78350f 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* 3D Dice Perspective utilities */
+.dice-scene {
+  perspective: 620px;
+}
+
+.dice-cube {
+  transform-style: preserve-3d;
+  position: relative;
+}
+
+.dice-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  border-radius: 14px;
+}
+
+/* Low graphics preference */
+html[data-graphics="low"] .royal-glass {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  background: var(--bg-surface-solid);
+}
+
+html[data-graphics="low"] *,
+html[data-graphics="low"] *::before,
+html[data-graphics="low"] *::after {
+  box-shadow: none !important;
+}
+
+/* Custom smooth scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(10, 12, 28, 0.35);
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(245, 196, 81, 0.4);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(245, 196, 81, 0.7);
+}

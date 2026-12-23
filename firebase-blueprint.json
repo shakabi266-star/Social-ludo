@@ -1,0 +1,116 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Public player profile and game stats (no PII)",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "username": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "avatar": { "type": "string", "maxLength": 16 },
+        "level": { "type": "number" },
+        "xp": { "type": "number" },
+        "totalMatches": { "type": "number" },
+        "wins": { "type": "number" },
+        "losses": { "type": "number" },
+        "currentStreak": { "type": "number" },
+        "bestStreak": { "type": "number" },
+        "unlockedThemes": { "type": "array" },
+        "achievements": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "username", "avatar", "level", "xp", "totalMatches", "wins", "losses", "currentStreak", "bestStreak", "createdAt", "updatedAt"]
+    },
+    "PrivateAccount": {
+      "title": "PrivateAccount",
+      "description": "Strictly private user account PII",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "maxLength": 254 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "email", "updatedAt"]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public leaderboard ranking row",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "username": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "avatar": { "type": "string", "maxLength": 16 },
+        "level": { "type": "number" },
+        "xp": { "type": "number" },
+        "wins": { "type": "number" },
+        "totalMatches": { "type": "number" },
+        "winRate": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "username", "avatar", "level", "xp", "wins", "totalMatches", "winRate", "updatedAt"]
+    },
+    "MatchRecord": {
+      "title": "MatchRecord",
+      "description": "Completed match history record owned by player",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "mode": { "type": "string", "maxLength": 32 },
+        "result": { "type": "string", "enum": ["win", "loss"] },
+        "rank": { "type": "number" },
+        "playerCount": { "type": "number" },
+        "durationSec": { "type": "number" },
+        "xpEarned": { "type": "number" },
+        "themeId": { "type": "string", "maxLength": 32 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "mode", "result", "rank", "playerCount", "durationSec", "xpEarned", "themeId", "createdAt"]
+    },
+    "MultiplayerRoom": {
+      "title": "MultiplayerRoom",
+      "description": "Live synchronized online multiplayer Ludo room",
+      "type": "object",
+      "properties": {
+        "roomCode": { "type": "string", "maxLength": 16, "pattern": "^[A-Z0-9]+$" },
+        "hostId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "status": { "type": "string", "enum": ["waiting", "playing", "finished"] },
+        "isPublic": { "type": "boolean" },
+        "maxPlayers": { "type": "number" },
+        "playerIds": { "type": "array" },
+        "players": { "type": "array" },
+        "activePlayerIndex": { "type": "number" },
+        "currentDiceValue": { "type": "number" },
+        "diceRollSeq": { "type": "number" },
+        "gameStatus": { "type": "string", "maxLength": 32 },
+        "winnerOrder": { "type": "array" },
+        "lastActionMessage": { "type": "string", "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["roomCode", "hostId", "status", "isPublic", "maxPlayers", "playerIds", "players", "activePlayerIndex", "diceRollSeq", "gameStatus", "winnerOrder", "lastActionMessage", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Public player profile and career statistics"
+    },
+    "/users/{userId}/private/account": {
+      "schema": { "$ref": "#/entities/PrivateAccount" },
+      "description": "Private user account PII restricted strictly to owner"
+    },
+    "/leaderboards/{userId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Global leaderboard rankings"
+    },
+    "/matches/{matchId}": {
+      "schema": { "$ref": "#/entities/MatchRecord" },
+      "description": "Personal match history records"
+    },
+    "/rooms/{roomCode}": {
+      "schema": { "$ref": "#/entities/MultiplayerRoom" },
+      "description": "Real-time online multiplayer rooms"
+    }
+  }
+}

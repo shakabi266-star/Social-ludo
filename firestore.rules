@@ -1,0 +1,220 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Hardened Global Helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidRoomCode(code) {
+      return code is string && code.size() >= 4 && code.size() <= 16 && code.matches('^[A-Z0-9]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Validation Blueprint: Public UserProfile
+    function isValidUserProfile(data) {
+      return data.uid is string && data.uid == request.auth.uid && data.uid.size() <= 128
+        && data.username is string && data.username.size() >= 1 && data.username.size() <= 32
+        && data.avatar is string && data.avatar.size() >= 1 && data.avatar.size() <= 16
+        && data.level is number && data.level >= 1 && data.level <= 999
+        && data.xp is number && data.xp >= 0 && data.xp <= 10000000
+        && data.totalMatches is number && data.totalMatches >= 0 && data.totalMatches <= 1000000
+        && data.wins is number && data.wins >= 0 && data.wins <= 1000000
+        && data.losses is number && data.losses >= 0 && data.losses <= 1000000
+        && data.currentStreak is number && data.currentStreak >= 0 && data.currentStreak <= 10000
+        && data.bestStreak is number && data.bestStreak >= 0 && data.bestStreak <= 10000
+        && (!('unlockedThemes' in data) || (data.unlockedThemes is list && data.unlockedThemes.size() <= 20))
+        && (!('achievements' in data) || (data.achievements is list && data.achievements.size() <= 30))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: PrivateAccount (PII)
+    function isValidPrivateAccount(data) {
+      return data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId.size() <= 128
+        && data.email is string && data.email.size() <= 254
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: LeaderboardEntry
+    function isValidLeaderboardEntry(data) {
+      return data.uid is string && data.uid == request.auth.uid && data.uid.size() <= 128
+        && data.username is string && data.username.size() >= 1 && data.username.size() <= 32
+        && data.avatar is string && data.avatar.size() >= 1 && data.avatar.size() <= 16
+        && data.level is number && data.level >= 1 && data.level <= 999
+        && data.xp is number && data.xp >= 0 && data.xp <= 10000000
+        && data.wins is number && data.wins >= 0 && data.wins <= 1000000
+        && data.totalMatches is number && data.totalMatches >= 0 && data.totalMatches <= 1000000
+        && data.winRate is number && data.winRate >= 0 && data.winRate <= 100
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: MatchRecord
+    function isValidMatchRecord(data) {
+      return data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId.size() <= 128
+        && data.mode is string && data.mode.size() >= 1 && data.mode.size() <= 32
+        && data.result in ['win', 'loss']
+        && data.rank is number && data.rank >= 1 && data.rank <= 4
+        && data.playerCount is number && data.playerCount >= 2 && data.playerCount <= 4
+        && data.durationSec is number && data.durationSec >= 0 && data.durationSec <= 86400
+        && data.xpEarned is number && data.xpEarned >= 0 && data.xpEarned <= 5000
+        && data.themeId is string && data.themeId.size() >= 1 && data.themeId.size() <= 32
+        && data.createdAt is timestamp;
+    }
+
+    // Validation Blueprint: MultiplayerRoom
+    function isValidRoom(data) {
+      return isValidRoomCode(data.roomCode)
+        && data.hostId is string && data.hostId.size() <= 128 && data.hostId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.status in ['waiting', 'playing', 'finished']
+        && data.isPublic is bool
+        && data.maxPlayers is number && data.maxPlayers >= 2 && data.maxPlayers <= 4
+        && data.playerIds is list && data.playerIds.size() >= 1 && data.playerIds.size() <= 4
+        && data.playerIds[0] is string
+        && data.players is list && data.players.size() >= 1 && data.players.size() <= 4
+        && data.activePlayerIndex is number && data.activePlayerIndex >= 0 && data.activePlayerIndex < 4
+        && (!('currentDiceValue' in data) || data.currentDiceValue == null || (data.currentDiceValue is number && data.currentDiceValue >= 1 && data.currentDiceValue <= 6))
+        && data.diceRollSeq is number && data.diceRollSeq >= 0
+        && data.gameStatus is string && data.gameStatus.size() <= 32
+        && data.winnerOrder is list && data.winnerOrder.size() <= 4
+        && data.lastActionMessage is string && data.lastActionMessage.size() <= 160
+        && (!('rules' in data) || data.rules is map)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Public connection health check doc (read-only)
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // Users public profile (no email/PII)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow create: if isVerified() && isValidId(userId) && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().keys().hasAll(['uid', 'username', 'avatar', 'level', 'xp', 'totalMatches', 'wins', 'losses', 'currentStreak', 'bestStreak', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['uid', 'username', 'avatar', 'level', 'xp', 'totalMatches', 'wins', 'losses', 'currentStreak', 'bestStreak', 'unlockedThemes', 'achievements', 'createdAt', 'updatedAt'])
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(userId) && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['username', 'avatar', 'level', 'xp', 'totalMatches', 'wins', 'losses', 'currentStreak', 'bestStreak', 'unlockedThemes', 'achievements', 'updatedAt']);
+    }
+
+    // Strictly isolated private account info (PII)
+    match /users/{userId}/private/{docId} {
+      allow get: if isValidId(userId) && docId == 'account' && isOwner(userId);
+      allow create: if isVerified() && isValidId(userId) && docId == 'account' && isOwner(userId)
+        && isValidPrivateAccount(incoming())
+        && incoming().keys().hasAll(['ownerId', 'email', 'updatedAt'])
+        && incoming().keys().hasOnly(['ownerId', 'email', 'updatedAt'])
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(userId) && docId == 'account' && isOwner(userId)
+        && isValidPrivateAccount(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'updatedAt']);
+    }
+
+    // Global leaderboards (read requires auth, write strictly owner)
+    match /leaderboards/{userId} {
+      allow get: if isSignedIn() && isValidId(userId);
+      allow list: if isSignedIn() && request.query.limit <= 50;
+      allow create: if isVerified() && isValidId(userId) && isOwner(userId)
+        && isValidLeaderboardEntry(incoming())
+        && incoming().keys().hasAll(['uid', 'username', 'avatar', 'level', 'xp', 'wins', 'totalMatches', 'winRate', 'updatedAt'])
+        && incoming().keys().hasOnly(['uid', 'username', 'avatar', 'level', 'xp', 'wins', 'totalMatches', 'winRate', 'updatedAt'])
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(userId) && isOwner(userId)
+        && isValidLeaderboardEntry(incoming())
+        && incoming().uid == existing().uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['username', 'avatar', 'level', 'xp', 'wins', 'totalMatches', 'winRate', 'updatedAt']);
+    }
+
+    // Match history (strictly owner scoped)
+    match /matches/{matchId} {
+      allow get: if isSignedIn() && isValidId(matchId)
+        && (resource == null || existing().ownerId == request.auth.uid);
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerified() && isValidId(matchId)
+        && isValidMatchRecord(incoming())
+        && incoming().keys().hasAll(['ownerId', 'mode', 'result', 'rank', 'playerCount', 'durationSec', 'xpEarned', 'themeId', 'createdAt'])
+        && incoming().keys().hasOnly(['ownerId', 'mode', 'result', 'rank', 'playerCount', 'durationSec', 'xpEarned', 'themeId', 'createdAt'])
+        && incoming().createdAt == request.time;
+      allow delete: if isSignedIn() && isValidId(matchId) && existing().ownerId == request.auth.uid;
+    }
+
+    // Online Multiplayer Rooms (real-time sync across room participants)
+    match /rooms/{roomCode} {
+      allow get: if isSignedIn() && isValidRoomCode(roomCode)
+        && (resource == null || existing().isPublic == true || existing().status == 'waiting' || request.auth.uid in existing().playerIds);
+      allow list: if isSignedIn() && resource.data.isPublic == true && request.query.limit <= 50;
+      allow list: if isSignedIn() && request.auth.uid in resource.data.playerIds && request.query.limit <= 50;
+      allow create: if isVerified() && isValidRoomCode(roomCode)
+        && isValidRoom(incoming())
+        && incoming().roomCode == roomCode
+        && incoming().hostId == request.auth.uid
+        && request.auth.uid in incoming().playerIds
+        && incoming().status == 'waiting'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && incoming().keys().hasAll(['roomCode', 'hostId', 'status', 'isPublic', 'maxPlayers', 'playerIds', 'players', 'activePlayerIndex', 'diceRollSeq', 'gameStatus', 'winnerOrder', 'lastActionMessage', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['roomCode', 'hostId', 'status', 'isPublic', 'maxPlayers', 'playerIds', 'players', 'activePlayerIndex', 'currentDiceValue', 'diceRollSeq', 'gameStatus', 'winnerOrder', 'lastActionMessage', 'rules', 'createdAt', 'updatedAt']);
+      allow update: if isVerified() && isValidRoomCode(roomCode)
+        && isValidRoom(incoming())
+        && existing().status != 'finished'
+        && incoming().roomCode == existing().roomCode
+        && incoming().hostId == existing().hostId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Join waiting room
+          (existing().status == 'waiting'
+            && request.auth.uid in incoming().playerIds
+            && incoming().playerIds.size() <= existing().maxPlayers
+            && incoming().diff(existing()).affectedKeys().hasOnly(['playerIds', 'players', 'lastActionMessage', 'updatedAt']))
+          ||
+          // Action 2: Host starts game or players mark ready
+          (existing().status == 'waiting'
+            && request.auth.uid in existing().playerIds
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'players', 'gameStatus', 'lastActionMessage', 'updatedAt']))
+          ||
+          // Action 3: Gameplay state update by participant
+          (existing().status == 'playing'
+            && request.auth.uid in existing().playerIds
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'players', 'activePlayerIndex', 'currentDiceValue', 'diceRollSeq', 'gameStatus', 'winnerOrder', 'lastActionMessage', 'updatedAt']))
+        );
+      allow delete: if isSignedIn() && isValidRoomCode(roomCode) && existing().hostId == request.auth.uid;
+    }
+  }
+}

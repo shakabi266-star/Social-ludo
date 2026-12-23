@@ -1,0 +1,6 @@
+{
+  "name": "Ludo Master Classic",
+  "description": "A fully functional, animated Ludo board game featuring 1 vs Bot, Multi-Bot matches, Pass & Play / Online Friends mode, interactive World Chat, realistic dice physics, and authentic rules.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
